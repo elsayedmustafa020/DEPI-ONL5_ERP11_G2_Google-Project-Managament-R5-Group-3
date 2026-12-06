@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ordaQ — نظام المنيو الذكي التفاعلي | مطعم لقمة وهناء</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            ordaq: {
+              blue: '#0066FF',
+              blueDark: '#0052CC',
+              blueLight: '#EBF3FF',
+              navy: '#0B132B',
+              surface: '#F7F8FA',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --brand-primary: #0066FF;
+      --brand-primary-dark: #0052CC;
+      --brand-soft: #EBF3FF;
+    }
+    * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #F2F4F8; color: #0B132B; }
+    .theme-bg { background-color: var(--brand-primary) !important; }
+    .theme-bg-hover:hover { background-color: var(--brand-primary-dark) !important; }
+    .theme-text { color: var(--brand-primary) !important; }
+    .theme-soft-bg { background-color: var(--brand-soft) !important; }
+    .theme-border { border-color: var(--brand-primary) !important; }
+    /* إخفاء شريط التمرير الأفقي مع إبقاء التمرير سلساً */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      70% { transform: scale(1.15); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .alert-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid #EF4444;
+      animation: pulse-ring 1.6s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- الشريط العلوي للتبديل بين تجربة الزبون (QR) ولوحة إدارة المطعم وطاقم الخدمة -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-5xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+      <!-- شعار ordaQ المطابق للهوية البصرية المرفقة -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchMode('customer'); setCustomerTab('home');">
+        <svg class="w-9 h-9 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="شعار ordaQ">
+          <!-- فقاعة الدردشة الدائرية مع ذيل أسفل اليسار -->
+          <path d="M32 6C17.6406 6 6 17.1929 6 31C6 36.85 8.09 42.23 11.6 46.48L8.2 55.8C7.78 56.95 8.88 58.05 10.03 57.63L19.65 54.12C23.33 55.96 27.54 57 32 57C46.3594 57 58 45.8071 58 32C58 18.1929 46.3594 6 32 6Z" fill="#0066FF"/>
+          <!-- الدائرة الداخلية البيضاء -->
+          <circle cx="32" cy="31" r="15.5" fill="#FFFFFF"/>
+          <!-- المربعات الثلاثة الصغيرة أعلى يسار الدائرة -->
+          <rect x="23" y="23" width="4.5" height="4.5" rx="1.2" fill="#0066FF"/>
+          <rect x="29" y="21" width="3.8" height="3.8" rx="1" fill="#0066FF"/>
+          <rect x="23" y="29" width="3.8" height="3.8" rx="1" fill="#0066FF"/>
+          <!-- ذيل حرف Q المائل أسفل اليمين -->
+          <path d="M34 34L49.5 49.5" stroke="#0066FF" stroke-width="7.5" stroke-linecap="round"/>
+        </svg>
+        <div class="leading-none">
+          <div class="text-2xl font-black tracking-tight" dir="ltr">
+            <span class="text-[#0B132B]">orda</span><span class="text-[#0066FF]">Q</span>
+          </div>
+          <span class="text-[11px] font-bold text-slate-500 block mt-0.5">مطعم لقمة وهناء</span>
+        </div>
+      </div>
+
+      <!-- أزرار التبديل السريع بين واجهة الزبون ولوحة الإدارة والطاقم -->
+      <div class="flex items-center gap-2">
+        <button onclick="resetDemoData()" title="إعادة ضبط البيانات التجريبية"
+          class="hidden sm:flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition">
+          <i class="fa-solid fa-rotate-right"></i>
+          <span>إعادة ضبط</span>
+        </button>
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button id="btn-mode-customer" onclick="switchMode('customer')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all theme-bg text-white shadow-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-qrcode"></i>
+            <span>واجهة الزبون</span>
+          </button>
+          <button id="btn-mode-admin" onclick="switchMode('admin')"
+            class="relative px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-bell-concierge"></i>
+            <span>الإدارة والطاقم</span>
+            <span id="admin-alert-badge" class="hidden bg-red-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- منطقة التنبيهات الفورية (Toast Notification) -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. واجهة الزبون عبر QR للطاولة (Customer QR Web App View)             -->
+  <!-- ===================================================================== -->
+  <main id="customer-view" class="flex-1 w-full max-w-md mx-auto bg-white shadow-sm border-x border-slate-200/80 pb-24 flex flex-col">
+
+    <!-- شريط تعريف الطاولة وزر الاستدعاء السريع الدائم -->
+    <div class="px-4 py-2.5 theme-soft-bg border-b border-blue-100 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-xl theme-bg text-white flex items-center justify-center text-sm font-extrabold shadow-xs">
+          <i class="fa-solid fa-chair"></i>
+        </span>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-extrabold text-[#0B132B]">طاولة رقم</span>
+            <select id="table-number-select" onchange="changeTableNumber(this.value)"
+              class="bg-white border border-blue-200 theme-text font-extrabold text-xs rounded-lg px-2 py-0.5 focus:outline-none">
+              <option value="1">01</option>
+              <option value="2">02</option>
+              <option value="3">03</option>
+              <option value="4" selected>04</option>
+              <option value="5">05</option>
+              <option value="6">06</option>
+              <option value="7">07</option>
+              <option value="8">08</option>
+              <option value="9">09</option>
+              <option value="10">10</option>
+            </select>
+          </div>
+          <p class="text-[11px] text-slate-600 font-semibold">طلب جماعي مباشر • تحديث فوري بدون طباعة</p>
+        </div>
+      </div>
+
+      <!-- زر استدعاء الجرسون / الفاتورة السريع -->
+      <button onclick="openServiceModal()"
+        class="bg-white hover:bg-blue-50 theme-text border border-blue-200 font-extrabold text-xs px-3 py-2 rounded-xl shadow-2xs flex items-center gap-1.5 transition active:scale-95">
+        <i class="fa-solid fa-bell text-amber-500"></i>
+        <span>استدعاء الخدمة</span>
+      </button>
+    </div>
+
+    <!-- التبويب 1: الرئيسية (Home — مستوحاة من Sofra Zone + بطاقات الترحيب السريعة) -->
+    <section id="tab-home" class="hidden p-4 space-y-4">
+      <div class="rounded-2xl theme-bg text-white p-5 shadow-md relative overflow-hidden">
+        <!-- صورة خلفية جذابة لأجواء المطعم والضيافة مع تدرج لوني يحافظ على وضوح النصوص -->
+        <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80"
+          onerror="this.src='https://placehold.co/900x420/0066FF/FFFFFF?text=OrdaQ+%E2%80%94+%D9%85%D8%B7%D8%B9%D9%85+%D9%84%D9%82%D9%85%D8%A9+%D9%88%D9%87%D9%86%D8%A7%D8%A1'"
+          alt="أجواء مطعم لقمة وهناء"
+          class="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none" />
+        <div class="relative z-10">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="inline-block bg-white/20 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+              أهلاً بك في مطعم لقمة وهناء
+            </span>
+            <span class="inline-block bg-black/20 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+              طاولة <span id="home-table-badge">04</span>
+            </span>
+          </div>
+          <h1 class="text-xl font-black leading-snug mb-1.5">اطلب بسهولة وشارك الفاتورة مع أصدقائك على الطاولة</h1>
+          <p class="text-xs text-white/90 leading-relaxed mb-4">
+            منيو رقمي تفاعلي عبر QR يعمل مباشرة من متصفحك دون تحميل تطبيق، مع طلب جماعي وتقسيم إرشادي واستدعاء فوري للخدمة.
+          </p>
+          <div class="flex items-center gap-2">
+            <button onclick="setCustomerTab('menu')"
+              class="bg-white theme-text font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-sm hover:bg-slate-50 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-utensils"></i>
+              <span>استعراض القائمة الآن</span>
+            </button>
+            <button onclick="openServiceModal()"
+              class="bg-black/25 text-white border border-white/25 font-bold text-xs px-3.5 py-2.5 rounded-xl hover:bg-black/35 transition">
+              طلب جرسون / فاتورة
+            </button>
+          </div>
+        </div>
+        <i class="fa-solid fa-qrcode text-white/10 text-8xl absolute -bottom-3 -left-3 pointer-events-none"></i>
+      </div>
+
+      <!-- قسم "كيف يعمل ordaQ؟" المكون من 4 خطوات (مستوحى من Sofra Zone) -->
+      <div class="bg-[#F7F8FA] border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-black text-xs text-[#0B132B] flex items-center gap-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles theme-text"></i>
+            <span>كيف يعمل ordaQ على طاولتك؟</span>
+          </h2>
+          <span class="text-[10px] font-bold text-slate-500">4 خطوات بسيطة</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="bg-white p-2.5 rounded-xl border border-slate-200/70 flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full theme-bg text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <div>
+              <div class="font-extrabold text-[#0B132B]">امسح كود QR</div>
+              <div class="text-slate-500 text-[10px]">افتح المنيو مباشرة بدون تحميل تطبيق</div>
+            </div>
+          </div>
+          <div class="bg-white p-2.5 rounded-xl border border-slate-200/70 flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full theme-bg text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <div>
+              <div class="font-extrabold text-[#0B132B]">تصفح وفلتر</div>
+              <div class="text-slate-500 text-[10px]">اختر بالأقسام أو بسقف السعر المناسب</div>
+            </div>
+          </div>
+          <div class="bg-white p-2.5 rounded-xl border border-slate-200/70 flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full theme-bg text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <div>
+              <div class="font-extrabold text-[#0B132B]">اطلب وقسّم</div>
+              <div class="text-slate-500 text-[10px]">طلب جماعي وحاسبة تقسيم إرشادية</div>
+            </div>
+          </div>
+          <div class="bg-white p-2.5 rounded-xl border border-slate-200/70 flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full theme-bg text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">4</span>
+            <div>
+              <div class="font-extrabold text-[#0B132B]">استدعِ الخدمة</div>
+              <div class="text-slate-500 text-[10px]">جرسون أو فاتورة بضغطة زر خلال ثوانٍ</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- الأصناف المميزة في مطعم لقمة وهناء -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="font-extrabold text-sm text-[#0B132B]">الأكثر طلباً اليوم</h2>
+          <button onclick="setCustomerTab('menu')" class="text-xs font-bold theme-text">عرض الكل</button>
+        </div>
+        <div id="featured-items-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- تنبيه السلامة الغذائي المعتمد في ميثاق المشروع -->
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-900 leading-relaxed flex items-start gap-2">
+        <i class="fa-solid fa-circle-info text-amber-600 mt-0.5 shrink-0"></i>
+        <span>
+          <strong>تنبيه متعلق بالسلامة:</strong> لا يقدم الإصدار الأول توصية غذائية أو ضماناً حول مسببات الحساسية أو خلو الطعام من الجلوتين؛ يُرجى سؤال طاقم المطعم مباشرة.
+        </span>
+      </div>
+    </section>
+
+    <!-- التبويب 2: القائمة (Menu — مطابق لتخطيط القائمة في الصورة المرفقة مع تصفية سقف السعر) -->
+    <section id="tab-menu" class="p-4 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h1 class="text-lg font-black text-[#0B132B]">قائمة الطعام</h1>
+        <span id="menu-count-badge" class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">12 صنف</span>
+      </div>
+
+      <!-- شريط البحث السريع -->
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+        <input id="menu-search-input" type="text" oninput="renderCustomerMenu()"
+          placeholder="ابحث عن طبق أو مشروب..."
+          class="w-full bg-[#F7F8FA] border border-slate-200/90 rounded-xl pr-9 pl-3 py-2 text-xs font-semibold text-[#0B132B] placeholder:text-slate-400 focus:outline-none focus:border-[#0066FF] focus:bg-white transition" />
+      </div>
+
+      <!-- تبويبات الأقسام (المقبلات، الأطباق الرئيسية، المشروبات، الحلويات) -->
+      <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <!-- تصفية بسيطة حسب سقف السعر (In-Scope Requirement) -->
+      <div class="bg-[#F7F8FA] border border-slate-200/80 rounded-2xl p-2.5 space-y-2">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-extrabold text-slate-700 flex items-center gap-1.5">
+            <i class="fa-solid fa-filter theme-text"></i>
+            <span>تصفية حسب سقف السعر:</span>
+          </span>
+          <span id="price-ceiling-label" class="font-black theme-text">الكل (بدون حد)</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button onclick="setPriceCeiling(null)" data-ceiling="all"
+            class="price-ceiling-btn py-1.5 rounded-lg text-[11px] font-extrabold theme-bg text-white transition">
+            الكل
+          </button>
+          <button onclick="setPriceCeiling(60)" data-ceiling="60"
+            class="price-ceiling-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-white text-slate-700 border border-slate-200 hover:border-[#0066FF] transition">
+            ≤ 60 ج.م
+          </button>
+          <button onclick="setPriceCeiling(120)" data-ceiling="120"
+            class="price-ceiling-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-white text-slate-700 border border-slate-200 hover:border-[#0066FF] transition">
+            ≤ 120 ج.م
+          </button>
+          <button onclick="setPriceCeiling(180)" data-ceiling="180"
+            class="price-ceiling-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-white text-slate-700 border border-slate-200 hover:border-[#0066FF] transition">
+            ≤ 180 ج.م
+          </button>
+        </div>
+      </div>
+
+      <!-- قائمة الأصناف -->
+      <div id="menu-items-container" class="space-y-2.5"></div>
+    </section>
+
+    <!-- التبويب 3: الطلبات والطلب الجماعي وحاسبة تقسيم الفاتورة (Orders & Group Bill Split) -->
+    <section id="tab-orders" class="hidden p-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-lg font-black text-[#0B132B]">طلب الطاولة الجماعي</h1>
+          <p class="text-[11px] text-slate-500 font-semibold">طاولة رقم <span id="orders-table-label">04</span> • مطعم لقمة وهناء</p>
+        </div>
+        <button onclick="clearCart()" id="btn-clear-cart" class="text-xs font-bold text-red-500 hover:underline hidden">
+          إفراغ السلة
+        </button>
+      </div>
+
+      <!-- إدارة أسماء الجالسين على الطاولة لتسهيل الطلب الجماعي -->
+      <div class="bg-[#F7F8FA] border border-slate-200 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-[#0B132B]">أفراد الطاولة (للنسب أو التقسيم):</span>
+          <span id="guest-count-pill" class="text-[11px] font-bold theme-text bg-blue-100 px-2 py-0.5 rounded-full">3 أفراد</span>
+        </div>
+        <div id="table-members-list" class="flex flex-wrap items-center gap-1.5"></div>
+        <div class="flex items-center gap-1.5 pt-1">
+          <input id="new-member-input" type="text" placeholder="أضف اسم صديق على الطاولة..."
+            class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-[#0066FF]" />
+          <button onclick="addTableMember()"
+            class="theme-bg theme-bg-hover text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition">
+            + إضافة
+          </button>
+        </div>
+      </div>
+
+      <!-- عناصر السلة الحالية -->
+      <div id="cart-items-list" class="space-y-2.5"></div>
+
+      <!-- ملاحظات للمطبخ + حاسبة تقسيم الفاتورة الإرشادي (بدون دفع إلكتروني حسب الميثاق) -->
+      <div id="bill-split-section" class="hidden bg-white border-2 border-blue-100 rounded-2xl p-3.5 space-y-3 shadow-2xs">
+        <div>
+          <label class="text-[11px] font-extrabold text-slate-600 block mb-1">ملاحظات إضافية للمطبخ (اختياري):</label>
+          <input id="order-kitchen-note" type="text" placeholder="مثال: بدون بصل، تسوية متوسطة، تقديم المشروبات أولاً..."
+            class="w-full bg-[#F7F8FA] border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#0066FF]" />
+        </div>
+
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <span class="text-xs font-extrabold text-[#0B132B]">إجمالي طلب الطاولة:</span>
+          <span id="cart-total-amount" class="text-lg font-black theme-text">0 ج.م</span>
+        </div>
+
+        <!-- اختيار طريقة التقسيم الإرشادي -->
+        <div>
+          <div class="text-xs font-extrabold text-[#0B132B] mb-1.5 flex items-center justify-between">
+            <span>تقسيم الفاتورة الحسابي الإرشادي:</span>
+            <span class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">إرشادي • السداد نقداً أو لدى الكاشير</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="split-mode-equal" onclick="setSplitMode('equal')"
+              class="py-2 px-2.5 rounded-xl text-xs font-extrabold theme-bg text-white transition">
+              بالتساوي على الأفراد
+            </button>
+            <button id="split-mode-itemized" onclick="setSplitMode('itemized')"
+              class="py-2 px-2.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 transition">
+              حسب طلب كل فرد
+            </button>
+          </div>
+        </div>
+
+        <!-- نتيجة التقسيم الإرشادي -->
+        <div id="split-breakdown-box" class="bg-[#F7F8FA] rounded-xl p-3 space-y-1.5 text-xs"></div>
+
+        <!-- زر إرسال الطلب للمطبخ / شاشة الطاقم -->
+        <button onclick="submitTableOrder()"
+          class="w-full theme-bg theme-bg-hover text-white font-black text-sm py-3 rounded-xl shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99]">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>إرسال الطلب الجماعي لطاقم المطعم</span>
+        </button>
+      </div>
+
+      <!-- سجل الطلبات المرسلة لهذه الطاولة وحالتها اللحظية -->
+      <div id="submitted-table-orders-box" class="hidden space-y-2 pt-2 border-t border-slate-200">
+        <h2 class="text-xs font-black text-[#0B132B]">حالة طلبات الطاولة المرسلة:</h2>
+        <div id="submitted-table-orders-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- التبويب 4: المزيد — التقييم الفوري وطلب الخدمة ومعلومات المطعم والأسئلة الشائعة (More & Instant Rating) -->
+    <section id="tab-more" class="hidden p-4 space-y-4">
+      <h1 class="text-lg font-black text-[#0B132B]">الخدمة والتقييم الفوري</h1>
+
+      <!-- بطاقة استدعاء الخدمة السريع -->
+      <div class="bg-[#F7F8FA] border border-slate-200 rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-extrabold text-[#0B132B] flex items-center gap-2">
+          <i class="fa-solid fa-bell-concierge theme-text"></i>
+          <span>استدعاء طاقم الخدمة لطاولة <span id="more-table-num">04</span></span>
+        </h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="sendServiceCall('استدعاء الجرسون')"
+            class="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#0066FF] flex items-center gap-2.5 text-right transition active:scale-95">
+            <i class="fa-solid fa-user-tie theme-text text-base"></i>
+            <span class="text-xs font-extrabold text-[#0B132B]">استدعاء الجرسون</span>
+          </button>
+          <button onclick="sendServiceCall('طلب الفاتورة (شيك)')"
+            class="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#0066FF] flex items-center gap-2.5 text-right transition active:scale-95">
+            <i class="fa-solid fa-receipt text-emerald-600 text-base"></i>
+            <span class="text-xs font-extrabold text-[#0B132B]">طلب الفاتورة</span>
+          </button>
+          <button onclick="sendServiceCall('طلب مياه / أدوات إضافية')"
+            class="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#0066FF] flex items-center gap-2.5 text-right transition active:scale-95">
+            <i class="fa-solid fa-glass-water text-amber-500 text-base"></i>
+            <span class="text-xs font-extrabold text-[#0B132B]">مياه / أدوات</span>
+          </button>
+          <button onclick="sendServiceCall('مساعدة عامة للطاولة')"
+            class="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#0066FF] flex items-center gap-2.5 text-right transition active:scale-95">
+            <i class="fa-solid fa-headset text-purple-600 text-base"></i>
+            <span class="text-xs font-extrabold text-[#0B132B]">مساعدة عامة</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- نموذج التقييم الفوري (Instant Rating — In-Scope) -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs">
+        <h2 class="text-sm font-extrabold text-[#0B132B] flex items-center gap-2">
+          <i class="fa-solid fa-star text-amber-400"></i>
+          <span>قيّم تجربتك في مطعم لقمة وهناء</span>
+        </h2>
+        <p class="text-xs text-slate-500">تقييم جودة الطعام وسرعة الخدمة يصل مباشرة لإدارة المطعم.</p>
+
+        <!-- نجوم التقييم -->
+        <div class="flex items-center justify-center gap-2 py-2" id="rating-stars-group">
+          <button onclick="setRatingStars(1)" class="star-btn text-2xl text-amber-400 transition hover:scale-110" data-star="1"><i class="fa-solid fa-star"></i></button>
+          <button onclick="setRatingStars(2)" class="star-btn text-2xl text-amber-400 transition hover:scale-110" data-star="2"><i class="fa-solid fa-star"></i></button>
+          <button onclick="setRatingStars(3)" class="star-btn text-2xl text-amber-400 transition hover:scale-110" data-star="3"><i class="fa-solid fa-star"></i></button>
+          <button onclick="setRatingStars(4)" class="star-btn text-2xl text-amber-400 transition hover:scale-110" data-star="4"><i class="fa-solid fa-star"></i></button>
+          <button onclick="setRatingStars(5)" class="star-btn text-2xl text-amber-400 transition hover:scale-110" data-star="5"><i class="fa-solid fa-star"></i></button>
+        </div>
+
+        <textarea id="rating-comment-input" rows="2" placeholder="اكتب ملاحظتك عن الطعام أو سرعة الخدمة (اختياري)..."
+          class="w-full bg-[#F7F8FA] border border-slate-200 rounded-xl p-2.5 text-xs font-semibold focus:outline-none focus:border-[#0066FF]"></textarea>
+
+        <button onclick="submitInstantRating()"
+          class="w-full bg-[#0B132B] hover:bg-slate-800 text-white font-extrabold text-xs py-2.5 rounded-xl transition">
+          إرسال التقييم الفوري
+        </button>
+      </div>
+
+      <!-- معلومات المطعم والواي فاي والأسئلة الشائعة (مستوحاة من Sofra Zone) -->
+      <div class="bg-[#F7F8FA] border border-slate-200 rounded-2xl p-4 space-y-2.5 text-xs">
+        <h3 class="font-black text-[#0B132B] flex items-center gap-1.5">
+          <i class="fa-solid fa-store theme-text"></i>
+          <span>معلومات مطعم لقمة وهناء</span>
+        </h3>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="bg-white p-2.5 rounded-xl border border-slate-200/70">
+            <span class="text-slate-400 block">مواعيد العمل</span>
+            <span class="font-extrabold text-[#0B132B]">12:00 ظ – 12:00 ص</span>
+          </div>
+          <div class="bg-white p-2.5 rounded-xl border border-slate-200/70">
+            <span class="text-slate-400 block">شبكة Wi-Fi للضيوف</span>
+            <span class="font-extrabold theme-text" dir="ltr">Lokma_Guest / 2026</span>
+          </div>
+        </div>
+
+        <!-- أسئلة شائعة مختصرة -->
+        <div class="pt-1 space-y-1.5">
+          <details class="bg-white rounded-xl border border-slate-200/80 p-2.5">
+            <summary class="font-extrabold text-[#0B132B] cursor-pointer">كيف يتم سداد الفاتورة بعد تقسيمها؟</summary>
+            <p class="text-[11px] text-slate-600 mt-1.5 leading-relaxed">تقسيم الفاتورة داخل التطبيق حسابي وإرشادي فقط لتسهيل الحساب بين الجالسين، ويتم السداد نقداً أو لدى الكاشير بالمطعم.</p>
+          </details>
+          <details class="bg-white rounded-xl border border-slate-200/80 p-2.5">
+            <summary class="font-extrabold text-[#0B132B] cursor-pointer">هل أحتاج إلى تنزيل تطبيق لاستخدام ordaQ؟</summary>
+            <p class="text-[11px] text-slate-600 mt-1.5 leading-relaxed">لا، يعمل ordaQ مباشرة عبر متصفح هاتفك بمجرد مسح رمز QR الموجود على الطاولة.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- شريط السلة العائم أسفل القائمة عند وجود أصناف -->
+    <div id="floating-cart-bar" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 w-[92%] max-w-[410px] z-30">
+      <button onclick="setCustomerTab('orders')"
+        class="w-full theme-bg theme-bg-hover text-white px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between transition active:scale-[0.99]">
+        <div class="flex items-center gap-2">
+          <span id="floating-cart-count" class="bg-white theme-text font-black text-xs w-6 h-6 rounded-full flex items-center justify-center">0</span>
+          <span class="text-xs font-extrabold">عرض طلب الطاولة وتقسيم الفاتورة</span>
+        </div>
+        <span id="floating-cart-total" class="text-sm font-black">0 ج.م</span>
+      </button>
+    </div>
+
+    <!-- شريط التنقل السفلي للزبون (مطابق للصورة المرفقة: الرئيسية، القائمة، الطلبات، المزيد) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-200 z-40 px-2 py-1.5 grid grid-cols-4">
+      <button onclick="setCustomerTab('home')" id="nav-home"
+        class="customer-nav-btn flex flex-col items-center justify-center py-1 text-slate-400 hover:text-[#0066FF] transition">
+        <i class="fa-solid fa-house text-base mb-0.5"></i>
+        <span class="text-[11px] font-bold">الرئيسية</span>
+      </button>
+      <button onclick="setCustomerTab('menu')" id="nav-menu"
+        class="customer-nav-btn flex flex-col items-center justify-center py-1 text-[#0066FF] transition">
+        <i class="fa-solid fa-utensils text-base mb-0.5"></i>
+        <span class="text-[11px] font-extrabold">القائمة</span>
+      </button>
+      <button onclick="setCustomerTab('orders')" id="nav-orders"
+        class="customer-nav-btn relative flex flex-col items-center justify-center py-1 text-slate-400 hover:text-[#0066FF] transition">
+        <i class="fa-solid fa-bag-shopping text-base mb-0.5"></i>
+        <span class="text-[11px] font-bold">الطلبات</span>
+        <span id="nav-cart-dot" class="hidden w-2 h-2 rounded-full bg-red-500 absolute top-1 right-1/3"></span>
+      </button>
+      <button onclick="setCustomerTab('more')" id="nav-more"
+        class="customer-nav-btn flex flex-col items-center justify-center py-1 text-slate-400 hover:text-[#0066FF] transition">
+        <i class="fa-solid fa-ellipsis text-base mb-0.5"></i>
+        <span class="text-[11px] font-bold">المزيد</span>
+      </button>
+    </nav>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 2. لوحة إدارة المطعم وطاقم الخدمة (Admin & Staff Console View)        -->
+  <!-- ===================================================================== -->
+  <section id="admin-view" class="hidden flex-1 w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-5">
+
+    <!-- ترويسة لوحة الإدارة وتبويباتها الفرعية -->
+    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-black text-[#0B132B]">لوحة إدارة مطعم لقمة وهناء وطاقم الخدمة</h1>
+        <p class="text-xs text-slate-500 font-semibold">إدارة الأصناف والأسعار، متابعة الطلبات وتنبيهات الطاولات، ومؤشرات الأداء</p>
+      </div>
+      <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+        <button onclick="setAdminSubTab('operations')" id="admin-tab-operations"
+          class="admin-sub-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-[#0B132B] text-white transition">
+          متابعة الطاقم والطلبات
+        </button>
+        <button onclick="setAdminSubTab('menu-mgmt')" id="admin-tab-menu-mgmt"
+          class="admin-sub-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">
+          إدارة المنيو و QR
+        </button>
+        <button onclick="setAdminSubTab('analytics')" id="admin-tab-analytics"
+          class="admin-sub-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">
+          المؤشرات والتقييمات
+        </button>
+      </div>
+    </div>
+
+    <!-- القسم الفرعي 1: شاشة متابعة الطاقم والطلبات الفورية (Staff Operations & Alerts) -->
+    <div id="admin-sec-operations" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- عمود استدعاءات الخدمة الفورية -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3 h-fit">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <h2 class="font-black text-sm text-[#0B132B] flex items-center gap-2">
+            <span class="relative w-2.5 h-2.5 rounded-full bg-red-500 alert-pulse"></span>
+            <span>تنبيهات استدعاء الخدمة (SLA ≤ 5s)</span>
+          </h2>
+          <span id="active-calls-count" class="text-xs font-extrabold bg-red-50 text-red-600 px-2.5 py-0.5 rounded-full">0 نشط</span>
+        </div>
+        <div id="admin-service-calls-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- عمود طلبات الطاولات الواردة -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <h2 class="font-black text-sm text-[#0B132B] flex items-center gap-2">
+            <i class="fa-solid fa-receipt theme-text"></i>
+            <span>طلبات الطاولات الواردة</span>
+          </h2>
+          <span id="active-orders-count" class="text-xs font-extrabold bg-blue-50 theme-text px-2.5 py-0.5 rounded-full">0 طلب</span>
+        </div>
+        <div id="admin-orders-list" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- القسم الفرعي 2: الإدارة اليدوية للأقسام والأصناف والأسعار وتخصيص الثيم وبطاقات QR -->
+    <div id="admin-sec-menu-mgmt" class="hidden space-y-5">
+      <!-- شريط تخصيص هوية القائمة وتوليد بطاقة QR للطاولات (مستوحى من Sofra Zone) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h2 class="font-black text-sm text-[#0B132B] flex items-center gap-2">
+              <i class="fa-solid fa-palette theme-text"></i>
+              <span>تخصيص هوية وثيم القائمة (تحديث فوري)</span>
+            </h2>
+            <span class="text-[11px] font-bold text-slate-500">Sofra-Style Customization</span>
+          </div>
+          <p class="text-xs text-slate-500">اختر اللون الأساسي لواجهة منيو الزبون وسيتم تطبيقه فوراً دون إعادة تحميل:</p>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button onclick="applyBrandTheme('blue')" id="theme-opt-blue"
+              class="p-2.5 rounded-xl border-2 theme-border theme-soft-bg text-right transition">
+              <span class="w-5 h-5 rounded-full bg-[#0066FF] block mb-1.5"></span>
+              <div class="text-xs font-black text-[#0B132B]">أزرق ordaQ الملكي</div>
+              <div class="text-[10px] text-slate-500">الافتراضي الرسمي</div>
+            </button>
+            <button onclick="applyBrandTheme('emerald')" id="theme-opt-emerald"
+              class="p-2.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-500 text-right transition">
+              <span class="w-5 h-5 rounded-full bg-emerald-600 block mb-1.5"></span>
+              <div class="text-xs font-black text-[#0B132B]">زمردي عصري</div>
+              <div class="text-[10px] text-slate-500">طابع طازج وهادئ</div>
+            </button>
+            <button onclick="applyBrandTheme('amber')" id="theme-opt-amber"
+              class="p-2.5 rounded-xl border border-slate-200 bg-white hover:border-amber-600 text-right transition">
+              <span class="w-5 h-5 rounded-full bg-amber-600 block mb-1.5"></span>
+              <div class="text-xs font-black text-[#0B132B]">ذهبي دافئ</div>
+              <div class="text-[10px] text-slate-500">طابع ضيافة كلاسيكي</div>
+            </button>
+          </div>
+
+          <!-- منتقي ألوان مخصص بالكامل لواجهة المستخدم -->
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-700">تخصيص لون مخصص لواجهة الزبون:</span>
+            <div class="flex items-center gap-2">
+              <input id="custom-brand-color-input" type="color" value="#0066FF"
+                onchange="applyCustomHexColor(this.value)"
+                class="w-9 h-8 rounded-lg border border-slate-200 cursor-pointer bg-white p-0.5" />
+              <span id="custom-brand-hex-label" class="font-mono text-[11px] font-bold text-slate-500" dir="ltr">#0066FF</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- مولد بطاقة QR القابلة للطباعة للطاولات (Table QR Generator) -->
+        <div class="lg:col-span-6 bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center justify-between gap-4">
+          <div class="space-y-2 flex-1">
+            <h2 class="font-black text-sm text-[#0B132B] flex items-center gap-2">
+              <i class="fa-solid fa-qrcode theme-text"></i>
+              <span>توليد بطاقة QR للطاولات</span>
+            </h2>
+            <p class="text-xs text-slate-500">اختر رقم الطاولة لمعاينة أو طباعة ستاند QR الخاص بها:</p>
+            <div class="flex items-center gap-2 pt-1">
+              <select id="qr-gen-table-select" onchange="updateAdminQrPreview(this.value)"
+                class="bg-[#F7F8FA] border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-extrabold text-[#0B132B]">
+                <option value="01">طاولة 01</option>
+                <option value="02">طاولة 02</option>
+                <option value="03">طاولة 03</option>
+                <option value="04" selected>طاولة 04</option>
+                <option value="05">طاولة 05</option>
+                <option value="06">طاولة 06</option>
+                <option value="07">طاولة 07</option>
+                <option value="08">طاولة 08</option>
+                <option value="09">طاولة 09</option>
+                <option value="10">طاولة 10</option>
+                <option value="11">طاولة 11</option>
+                <option value="12">طاولة 12</option>
+                <option value="13">طاولة 13</option>
+                <option value="14">طاولة 14</option>
+                <option value="15">طاولة 15</option>
+              </select>
+              <button onclick="openQrPrintModal()"
+                class="theme-bg theme-bg-hover text-white text-xs font-extrabold px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i>
+                <span>معاينة للطباعة</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- معاينة مصغرة لبطاقة QR -->
+          <div class="bg-[#F7F8FA] border border-slate-200 rounded-2xl p-2.5 text-center shrink-0">
+            <svg class="w-16 h-16 mx-auto text-[#0B132B]" viewBox="0 0 64 64" fill="currentColor">
+              <path d="M6 6h20v20H6V6zm4 4v12h12V10H10zm4 4h4v4h-4v-4zm24-8h20v20H38V6zm4 4v12h12V10H42zm4 4h4v4h-4v-4zM6 38h20v20H6V38zm4 4v12h12V42H10zm4 4h4v4h-4v-4zm24 0h6v6h-6v-6zm10 0h10v6H48v-6zm-10 10h10v8H38v-8zm14 4h6v4h-6v-4z"/>
+            </svg>
+            <div class="text-[10px] font-black theme-text mt-1">طاولة <span id="qr-preview-num">04</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- شبكة إضافة صنف جديد + جدول تعديل الأسعار وتفعيل/إخفاء الأصناف -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- نموذج إضافة صنف جديد -->
+      <div class="lg:col-span-4 bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3 h-fit">
+        <h2 class="font-black text-sm text-[#0B132B] border-b border-slate-100 pb-2">إضافة صنف جديد للمنيو</h2>
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">اسم الصنف</label>
+            <input id="new-dish-name" type="text" placeholder="مثال: كفتة داوود باشا"
+              class="w-full bg-[#F7F8FA] border border-slate-200 rounded-xl px-3 py-2 font-semibold focus:outline-none focus:border-[#0066FF]" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">القسم</label>
+            <select id="new-dish-category"
+              class="w-full bg-[#F7F8FA] border border-slate-200 rounded-xl px-3 py-2 font-semibold focus:outline-none focus:border-[#0066FF]">
+              <option value="المقبلات">المقبلات</option>
+              <option value="الأطباق الرئيسية" selected>الأطباق الرئيسية</option>
+              <option value="المشروبات">المشروبات</option>
+              <option value="الحلويات">الحلويات</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">السعر (ج.م)</label>
+            <input id="new-dish-price" type="number" min="1" placeholder="95"
+              class="w-full bg-[#F7F8FA] border border-slate-200 rounded-xl px-3 py-2 font-semibold focus:outline-none focus:border-[#0066FF]" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-600 block mb-1">وصف مختصر</label>
+            <input id="new-dish-desc" type="text" placeholder="وصف قصير وواضح للطبق..."
+              class="w-full bg-[#F7F8FA] border border-slate-200 rounded-xl px-3 py-2 font-semibold focus:outline-none focus:border-[#0066FF]" />
+          </div>
+          <button onclick="adminAddDish()"
+            class="w-full theme-bg theme-bg-hover text-white font-extrabold py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-plus"></i>
+            <span>إضافة الصنف للقائمة</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- جدول تعديل الأسعار وتفعيل/إخفاء وحذف الأصناف -->
+      <div class="lg:col-span-8 bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="font-black text-sm text-[#0B132B]">قائمة الأصناف الحالية (تعديل السعر، التوفر، أو الحذف)</h2>
+          <span class="text-[11px] text-slate-500 font-semibold">التعديلات تظهر فوراً للزبون</span>
+        </div>
+        <div id="admin-menu-table" class="space-y-2"></div>
+      </div>
+      </div>
+
+      <!-- قسم تسجيل حضور موظفي المطعم (Restaurant Staff Attendance Tracker) -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="font-black text-sm text-[#0B132B] flex items-center gap-2">
+              <i class="fa-solid fa-user-check theme-text"></i>
+              <span>تسجيل حضور موظفي مطعم لقمة وهناء</span>
+            </h2>
+            <p class="text-[11px] text-slate-500 font-semibold mt-0.5">متابعة حضور الوردية، تسجيل الدخول/الخروج الفوري، وإضافة موظف جديد</p>
+          </div>
+          <div id="staff-attendance-summary" class="flex items-center gap-2 text-xs font-extrabold"></div>
+        </div>
+
+        <!-- نموذج تسجيل موظف جديد في كشف الحضور -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-[#F7F8FA] p-3 rounded-xl border border-slate-200/80 text-xs">
+          <input id="new-staff-name" type="text" placeholder="اسم الموظف..."
+            class="sm:col-span-4 bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold focus:outline-none focus:border-[#0066FF]" />
+          <select id="new-staff-role"
+            class="sm:col-span-4 bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold focus:outline-none focus:border-[#0066FF]">
+            <option value="ويتر / خدمة طاولات">ويتر / خدمة طاولات</option>
+            <option value="شيف / تحضير">شيف / تحضير</option>
+            <option value="كاشير / استقبال">كاشير / استقبال</option>
+            <option value="مشرف وردية">مشرف وردية</option>
+          </select>
+          <button onclick="addStaffMember()"
+            class="sm:col-span-4 theme-bg theme-bg-hover text-white font-extrabold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>إضافة وتسجيل حضور</span>
+          </button>
+        </div>
+
+        <!-- قائمة حضور الموظفين -->
+        <div id="staff-attendance-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+      </div>
+    </div>
+
+    <!-- القسم الفرعي 3: المؤشرات الأساسية والتقييمات (Basic Analytics & Ratings) -->
+    <div id="admin-sec-analytics" class="hidden space-y-5">
+      <!-- بطاقات المؤشرات الرئيسية الأربعة -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200">
+          <div class="text-xs font-bold text-slate-500">إجمالي مشاهدات الأصناف</div>
+          <div id="kpi-total-views" class="text-2xl font-black theme-text mt-1">0</div>
+          <div class="text-[11px] font-semibold text-slate-500 mt-1">تتبع لحظي لتصفح الزبائن</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200">
+          <div class="text-xs font-bold text-slate-500">إجمالي الطلبات اليوم</div>
+          <div id="kpi-total-orders" class="text-2xl font-black text-[#0B132B] mt-1">0</div>
+          <div id="kpi-top-dish" class="text-[11px] font-bold text-emerald-600 mt-1 truncate">الأكثر طلباً: ستيك لحم مشوي</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200">
+          <div class="text-xs font-bold text-slate-500">وقت الذروة التشغيلي</div>
+          <div class="text-lg font-black text-[#0B132B] mt-1">8:00 – 10:30 م</div>
+          <div class="text-[11px] font-semibold text-slate-500 mt-1">ذروة العشاء بالمطعم</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200">
+          <div class="text-xs font-bold text-slate-500">متوسط تقييم العملاء</div>
+          <div id="kpi-avg-rating" class="text-2xl font-black text-amber-500 mt-1">4.8 ★</div>
+          <div id="kpi-rating-count" class="text-[11px] font-semibold text-slate-500 mt-1">بناءً على 4 تقييمات</div>
+        </div>
+      </div>
+
+      <!-- توزيع المشاهدات والطلبات حسب الأقسام + سجل التقييمات الفورية -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h3 class="font-black text-sm text-[#0B132B]">مؤشر الإقبال حسب أقسام المنيو</h3>
+          <div id="category-analytics-bars" class="space-y-3 text-xs"></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h3 class="font-black text-sm text-[#0B132B]">سجل تقييمات العملاء الفورية</h3>
+          <div id="admin-ratings-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- نافذة استدعاء الخدمة المنبثقة (One-Tap Service Call Modal) -->
+  <div id="service-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black text-[#0B132B]">استدعاء خدمة الطاولة</h3>
+          <p class="text-xs text-slate-500 font-semibold">طاولة رقم <span id="modal-table-num">5</span> • يصل التنبيه للطاقم خلال ثوانٍ</p>
+        </div>
+        <button onclick="closeServiceModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <button onclick="sendServiceCall('استدعاء الجرسون'); closeServiceModal();"
+          class="w-full p-3.5 rounded-2xl bg-[#EBF3FF] hover:bg-blue-100 text-[#0B132B] flex items-center justify-between transition">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-[#0066FF] text-white flex items-center justify-center">
+              <i class="fa-solid fa-user-tie"></i>
+            </span>
+            <div class="text-right">
+              <div class="font-extrabold text-sm">استدعاء الجرسون</div>
+              <div class="text-[11px] text-slate-600">للمساعدة أو الاستفسار عن الأصناف</div>
+            </div>
+          </div>
+          <i class="fa-solid fa-chevron-left text-[#0066FF] text-xs"></i>
+        </button>
+
+        <button onclick="sendServiceCall('طلب الفاتورة'); closeServiceModal();"
+          class="w-full p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-[#0B132B] flex items-center justify-between transition">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+              <i class="fa-solid fa-file-invoice-dollar"></i>
+            </span>
+            <div class="text-right">
+              <div class="font-extrabold text-sm">طلب الفاتورة للطاولة</div>
+              <div class="text-[11px] text-slate-600">تجهيز شيك الحساب للطاولة</div>
+            </div>
+          </div>
+          <i class="fa-solid fa-chevron-left text-emerald-600 text-xs"></i>
+        </button>
+
+        <button onclick="sendServiceCall('خدمة إضافية (مياه / مناديل)'); closeServiceModal();"
+          class="w-full p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-[#0B132B] flex items-center justify-between transition">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center">
+              <i class="fa-solid fa-bell-concierge"></i>
+            </span>
+            <div class="text-right">
+              <div class="font-extrabold text-sm">خدمة إضافية (مياه / مناديل / أدوات)</div>
+              <div class="text-[11px] text-slate-600">تلبية سريعة لاحتياجات الطاولة</div>
+            </div>
+          </div>
+          <i class="fa-solid fa-chevron-left text-amber-600 text-xs"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة معاينة بطاقة QR للطباعة (Table QR Print Preview Modal) -->
+  <div id="qr-print-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 text-center space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-black text-slate-500">بطاقة QR للطاولة</span>
+        <button onclick="closeQrPrintModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="bg-[#F7F8FA] border-2 border-dashed border-slate-300 rounded-2xl p-4 space-y-2">
+        <div class="text-base font-black text-[#0B132B]">مطعم لقمة وهناء</div>
+        <div class="text-xs font-extrabold theme-text">طاولة رقم <span id="modal-qr-table-label">04</span></div>
+        <svg class="w-28 h-28 mx-auto text-[#0B132B]" viewBox="0 0 64 64" fill="currentColor">
+          <path d="M6 6h20v20H6V6zm4 4v12h12V10H10zm4 4h4v4h-4v-4zm24-8h20v20H38V6zm4 4v12h12V10H42zm4 4h4v4h-4v-4zM6 38h20v20H6V38zm4 4v12h12V42H10zm4 4h4v4h-4v-4zm24 0h6v6h-6v-6zm10 0h10v6H48v-6zm-10 10h10v8H38v-8zm14 4h6v4h-6v-4z"/>
+        </svg>
+        <p class="text-[11px] text-slate-500 font-semibold">امسح الكود بكاميرا هاتفك لفتح القائمة والطلب</p>
+      </div>
+      <button onclick="window.print()"
+        class="w-full theme-bg theme-bg-hover text-white font-extrabold text-xs py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+        <i class="fa-solid fa-print"></i>
+        <span>طباعة البطاقة</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // بيانات الحالة الأولية لمنصة OrdaQ — مطعم لقمة وهناء (MVP Data)
+    // =========================================================================
+    const categories = ['الكل', 'المقبلات', 'الأطباق الرئيسية', 'المشروبات', 'الحلويات'];
+
+    let menuItems = [
+      {
+        id: 1,
+        name: 'سلطة كينوا طازجة',
+        category: 'المقبلات',
+        price: 55,
+        desc: 'كينوا مع خضروات موسمية وزيت زيتون بكر وليمون طازج',
+        emoji: '🥗',
+        image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-emerald-50',
+        active: true,
+        views: 84,
+        ordersCount: 22
+      },
+      {
+        id: 2,
+        name: 'سمبوسك لقمة وهناء المشكل',
+        category: 'المقبلات',
+        price: 48,
+        desc: '6 قطع مقرمشة بحشوة الجبنة واللحم المتبل تقدم ساخنة',
+        emoji: '🥟',
+        image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-amber-50',
+        active: true,
+        views: 92,
+        ordersCount: 31
+      },
+      {
+        id: 3,
+        name: 'حمص بالطحينة وزيت الزيتون',
+        category: 'المقبلات',
+        price: 40,
+        desc: 'حمص كريمي محضر يومياً يقدم مع خبز محمص',
+        emoji: '🧆',
+        image: 'https://images.unsplash.com/photo-1577805947697-89e18249d767?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-orange-50',
+        active: true,
+        views: 65,
+        ordersCount: 19
+      },
+      {
+        id: 4,
+        name: 'طاجن مأكولات بحرية',
+        category: 'الأطباق الرئيسية',
+        price: 165,
+        desc: 'تشكيلة جمبري وسبيط وفيليه سمك بصلصة الأعشاب والكريمة',
+        emoji: '🍤',
+        image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-sky-50',
+        active: true,
+        views: 110,
+        ordersCount: 28
+      },
+      {
+        id: 5,
+        name: 'ستيك لحم مشوي',
+        category: 'الأطباق الرئيسية',
+        price: 175,
+        desc: 'شريحة لحم بقري طرية مشوية مع خضار سوتيه وبطاطس ودجز',
+        emoji: '🥩',
+        image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-rose-50',
+        active: true,
+        views: 138,
+        ordersCount: 41
+      },
+      {
+        id: 6,
+        name: 'مشويات لقمة وهناء المشكلة',
+        category: 'الأطباق الرئيسية',
+        price: 150,
+        desc: 'كفتة مشوية وشيش طاووق مع أرز بسمتي وسلطة طحينة',
+        emoji: '🍢',
+        image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-orange-50',
+        active: true,
+        views: 124,
+        ordersCount: 36
+      },
+      {
+        id: 7,
+        name: 'مكرونة دجاج ألفريدو',
+        category: 'الأطباق الرئيسية',
+        price: 110,
+        desc: 'مكرونة فيتوتشيني بصلصة الكريمة والجبن مع صدور دجاج مشوية',
+        emoji: '🍝',
+        image: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-yellow-50',
+        active: true,
+        views: 98,
+        ordersCount: 29
+      },
+      {
+        id: 8,
+        name: 'عصير مانجو فريش',
+        category: 'المشروبات',
+        price: 38,
+        desc: 'عصير مانجو طبيعي 100% بدون إضافات صناعية',
+        emoji: '🥭',
+        image: 'https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-amber-50',
+        active: true,
+        views: 115,
+        ordersCount: 44
+      },
+      {
+        id: 9,
+        name: 'ليمون بالنعناع المثلج',
+        category: 'المشروبات',
+        price: 32,
+        desc: 'ليمون طازج مخفوق مع أوراق النعناع الأخضر والثلج',
+        emoji: '🍹',
+        image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-lime-50',
+        active: true,
+        views: 102,
+        ordersCount: 39
+      },
+      {
+        id: 10,
+        name: 'قهوة تركي / إسبريسو',
+        category: 'المشروبات',
+        price: 28,
+        desc: 'بن محمص بعناية يقدم ساخناً مع قطعة شوكولاتة',
+        emoji: '☕',
+        image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-stone-100',
+        active: true,
+        views: 76,
+        ordersCount: 27
+      },
+      {
+        id: 11,
+        name: 'أم علي بالمكسرات والقشطة',
+        category: 'الحلويات',
+        price: 55,
+        desc: 'طاجن أم علي ساخن باللبن والقشطة البلدي والمكسرات',
+        emoji: '🍮',
+        image: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-orange-50',
+        active: true,
+        views: 89,
+        ordersCount: 33
+      },
+      {
+        id: 12,
+        name: 'كنافة بالمانجو والكريمة',
+        category: 'الحلويات',
+        price: 60,
+        desc: 'طبقات كنافة ذهبية مقرمشة مع كريمة خفيفة وقطع مانجو',
+        emoji: '🍰',
+        image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=300&q=80',
+        bg: 'bg-yellow-50',
+        active: true,
+        views: 94,
+        ordersCount: 30
+      }
+    ];
+
+    // حالة التطبيق
+    let state = {
+      mode: 'customer',          // 'customer' | 'admin'
+      customerTab: 'menu',       // 'home' | 'menu' | 'orders' | 'more'
+      adminSubTab: 'operations', // 'operations' | 'menu-mgmt' | 'analytics'
+      brandTheme: 'blue',        // 'blue' | 'emerald' | 'amber'
+      tableNumber: '4',
+      selectedCategory: 'الكل',
+      priceCeiling: null,        // null | 60 | 120 | 180
+      tableMembers: ['أحمد', 'سارة', 'مصطفى'],
+      cart: [
+        { itemId: 5, qty: 1, assignedTo: 'أحمد' },
+        { itemId: 7, qty: 1, assignedTo: 'سارة' },
+        { itemId: 2, qty: 1, assignedTo: 'مشترك' },
+        { itemId: 8, qty: 2, assignedTo: 'مصطفى' }
+      ],
+      splitMode: 'equal',        // 'equal' | 'itemized'
+      selectedStars: 5,
+      serviceCalls: [
+        { id: 101, table: '03', type: 'طلب الفاتورة (شيك)', time: 'منذ دقيقتين', resolved: false }
+      ],
+      submittedOrders: [
+        {
+          id: 'ORD-204',
+          table: '02',
+          time: '8:15 م',
+          status: 'قيد التحضير',
+          total: 260,
+          note: 'تقديم المشروبات مع المقبلات',
+          items: [
+            { name: 'مشويات لقمة وهناء المشكلة', qty: 1, price: 150, assignedTo: 'مشترك' },
+            { name: 'مكرونة دجاج ألفريدو', qty: 1, price: 110, assignedTo: 'مشترك' }
+          ]
+        }
+      ],
+      ratings: [
+        { id: 1, table: '04', stars: 5, comment: 'المنيو سريع جداً وفكرة تقسيم الفاتورة بين الأصحاب ممتازة!', time: 'منذ 15 دقيقة' },
+        { id: 2, table: '02', stars: 5, comment: 'ستيك اللحم رائع والخدمة سريعة بمجرد الضغط على زر الجرسون.', time: 'منذ 35 دقيقة' },
+        { id: 3, table: '07', stars: 4, comment: 'تجربة سهلة من غير تحميل تطبيق، ننتظر إضافة الدفع أونلاين قريباً.', time: 'منذ ساعة' }
+      ],
+      staffAttendance: [
+        { id: 1, name: 'كريم محمود', role: 'ويتر / خدمة طاولات', status: 'حاضر', checkIn: '08:00 ص' },
+        { id: 2, name: 'نورهان عادل', role: 'كاشير / استقبال', status: 'حاضر', checkIn: '08:05 ص' },
+        { id: 3, name: 'ياسر حسن', role: 'شيف / تحضير', status: 'حاضر', checkIn: '07:50 ص' },
+        { id: 4, name: 'مريم طارق', role: 'ويتر / خدمة طاولات', status: 'غائب', checkIn: '—' }
+      ]
+    };
+
+    // =========================================================================
+    // دوال التنقل والعرض (Navigation & View Switching)
+    // =========================================================================
+    function switchMode(mode) {
+      state.mode = mode;
+      const custView = document.getElementById('customer-view');
+      const adminView = document.getElementById('admin-view');
+      const btnCust = document.getElementById('btn-mode-customer');
+      const btnAdmin = document.getElementById('btn-mode-admin');
+
+      if (mode === 'customer') {
+        custView.classList.remove('hidden');
+        adminView.classList.add('hidden');
+        btnCust.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all theme-bg text-white shadow-xs flex items-center gap-1.5';
+        btnAdmin.className = 'relative px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+        renderCustomerAll();
+      } else {
+        custView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        btnAdmin.className = 'relative px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-[#0B132B] text-white shadow-xs flex items-center gap-1.5';
+        btnCust.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+        renderAdminAll();
+      }
+    }
+
+    function setCustomerTab(tab) {
+      state.customerTab = tab;
+      ['home', 'menu', 'orders', 'more'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          el.classList.remove('hidden');
+          navBtn.classList.remove('text-slate-400');
+          navBtn.classList.add('text-[#0066FF]');
+        } else {
+          el.classList.add('hidden');
+          navBtn.classList.add('text-slate-400');
+          navBtn.classList.remove('text-[#0066FF]');
+        }
+      });
+      updateFloatingCartBar();
+      if (tab === 'orders') renderOrdersTab();
+      if (tab === 'home') renderHomeFeatured();
+    }
+
+    function setAdminSubTab(subTab) {
+      state.adminSubTab = subTab;
+      ['operations', 'menu-mgmt', 'analytics'].forEach(s => {
+        const sec = document.getElementById(`admin-sec-${s}`);
+        const btn = document.getElementById(`admin-tab-${s}`);
+        if (s === subTab) {
+          sec.classList.remove('hidden');
+          btn.className = 'admin-sub-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-[#0B132B] text-white transition';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'admin-sub-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+      renderAdminAll();
+    }
+
+    function changeTableNumber(val) {
+      state.tableNumber = val;
+      const padded = val.padStart(2, '0');
+      document.getElementById('orders-table-label').textContent = padded;
+      document.getElementById('more-table-num').textContent = padded;
+      document.getElementById('modal-table-num').textContent = padded;
+      const homeBadge = document.getElementById('home-table-badge');
+      if (homeBadge) homeBadge.textContent = padded;
+      showToast(`تم تحديد طاولة رقم ${padded}`, 'info');
+      renderOrdersTab();
+    }
+
+    function applyBrandTheme(themeKey) {
+      state.brandTheme = themeKey;
+      const palettes = {
+        blue: { primary: '#0066FF', dark: '#0052CC', soft: '#EBF3FF' },
+        emerald: { primary: '#059669', dark: '#047857', soft: '#ECFDF5' },
+        amber: { primary: '#D97706', dark: '#B45309', soft: '#FFFBEB' }
+      };
+      const chosen = palettes[themeKey] || palettes.blue;
+      document.documentElement.style.setProperty('--brand-primary', chosen.primary);
+      document.documentElement.style.setProperty('--brand-primary-dark', chosen.dark);
+      document.documentElement.style.setProperty('--brand-soft', chosen.soft);
+
+      const picker = document.getElementById('custom-brand-color-input');
+      const hexLabel = document.getElementById('custom-brand-hex-label');
+      if (picker) picker.value = chosen.primary;
+      if (hexLabel) hexLabel.textContent = chosen.primary.toUpperCase();
+
+      ['blue', 'emerald', 'amber'].forEach(k => {
+        const el = document.getElementById(`theme-opt-${k}`);
+        if (!el) return;
+        el.className = k === themeKey
+          ? 'p-2.5 rounded-xl border-2 theme-border theme-soft-bg text-right transition'
+          : 'p-2.5 rounded-xl border border-slate-200 bg-white text-right transition';
+      });
+      showToast('تم تحديث لون وثيم قائمة الزبون فوراً!', 'success');
+    }
+
+    function applyCustomHexColor(hexColor) {
+      if (!/^#[0-9A-Fa-f]{6}$/.test(hexColor)) return;
+      state.brandTheme = 'custom';
+      const r = parseInt(hexColor.slice(1, 3), 16);
+      const g = parseInt(hexColor.slice(3, 5), 16);
+      const b = parseInt(hexColor.slice(5, 7), 16);
+      const darkHex = '#' + [r, g, b].map(v => Math.max(0, Math.round(v * 0.8)).toString(16).padStart(2, '0')).join('');
+      const softHex = `rgba(${r}, ${g}, ${b}, 0.10)`;
+
+      document.documentElement.style.setProperty('--brand-primary', hexColor);
+      document.documentElement.style.setProperty('--brand-primary-dark', darkHex);
+      document.documentElement.style.setProperty('--brand-soft', softHex);
+
+      const hexLabel = document.getElementById('custom-brand-hex-label');
+      if (hexLabel) hexLabel.textContent = hexColor.toUpperCase();
+
+      ['blue', 'emerald', 'amber'].forEach(k => {
+        const el = document.getElementById(`theme-opt-${k}`);
+        if (el) el.className = 'p-2.5 rounded-xl border border-slate-200 bg-white text-right transition';
+      });
+      showToast(`تم تطبيق اللون المخصص (${hexColor.toUpperCase()}) على واجهة الزبون`, 'success');
+    }
+
+    function updateAdminQrPreview(tableLabel) {
+      document.getElementById('qr-preview-num').textContent = tableLabel;
+      document.getElementById('modal-qr-table-label').textContent = tableLabel;
+    }
+
+    function openQrPrintModal() {
+      const val = document.getElementById('qr-gen-table-select').value;
+      updateAdminQrPreview(val);
+      document.getElementById('qr-print-modal').classList.remove('hidden');
+    }
+
+    function closeQrPrintModal() {
+      document.getElementById('qr-print-modal').classList.add('hidden');
+    }
+
+    function resetDemoData() {
+      state.tableNumber = '4';
+      document.getElementById('table-number-select').value = '4';
+      changeTableNumber('4');
+      state.cart = [
+        { itemId: 5, qty: 1, assignedTo: 'أحمد' },
+        { itemId: 7, qty: 1, assignedTo: 'سارة' },
+        { itemId: 2, qty: 1, assignedTo: 'مشترك' },
+        { itemId: 8, qty: 2, assignedTo: 'مصطفى' }
+      ];
+      applyBrandTheme('blue');
+      renderCustomerAll();
+      if (state.mode === 'admin') renderAdminAll();
+      showToast('تمت إعادة ضبط البيانات التجريبية للمنصة', 'info');
+    }
+
+    // =========================================================================
+    // منطق قائمة الطعام وتصفية سقف السعر (Customer Menu & Price Ceiling)
+    // =========================================================================
+    function renderCategoryPills() {
+      const container = document.getElementById('category-pills');
+      container.innerHTML = categories.map(cat => {
+        const isActive = state.selectedCategory === cat;
+        return `
+          <button onclick="selectCategory('${cat}')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition ${
+              isActive
+                ? 'bg-[#0066FF] text-white shadow-xs'
+                : 'bg-[#F7F8FA] text-slate-600 border border-slate-200 hover:border-[#0066FF]'
+            }">
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      state.selectedCategory = cat;
+      renderCategoryPills();
+      renderCustomerMenu();
+    }
+
+    function setPriceCeiling(ceiling) {
+      state.priceCeiling = ceiling;
+      const label = document.getElementById('price-ceiling-label');
+      label.textContent = ceiling ? `حتى ${ceiling} ج.م` : 'الكل (بدون حد)';
+
+      document.querySelectorAll('.price-ceiling-btn').forEach(btn => {
+        const btnVal = btn.getAttribute('data-ceiling');
+        const active = (ceiling === null && btnVal === 'all') || (String(ceiling) === btnVal);
+        btn.className = active
+          ? 'price-ceiling-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-[#0066FF] text-white transition'
+          : 'price-ceiling-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-white text-slate-700 border border-slate-200 hover:border-[#0066FF] transition';
+      });
+      renderCustomerMenu();
+    }
+
+    function renderCustomerMenu() {
+      const searchVal = (document.getElementById('menu-search-input').value || '').trim().toLowerCase();
+      const container = document.getElementById('menu-items-container');
+
+      const filtered = menuItems.filter(item => {
+        if (!item.active) return false;
+        if (state.selectedCategory !== 'الكل' && item.category !== state.selectedCategory) return false;
+        if (state.priceCeiling !== null && item.price > state.priceCeiling) return false;
+        if (searchVal && !item.name.toLowerCase().includes(searchVal) && !item.desc.toLowerCase().includes(searchVal)) return false;
+        return true;
+      });
+
+      document.getElementById('menu-count-badge').textContent = `${filtered.length} صنف`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 bg-[#F7F8FA] rounded-2xl border border-dashed border-slate-300">
+            <i class="fa-solid fa-utensils text-slate-300 text-3xl mb-2"></i>
+            <p class="text-xs font-extrabold text-slate-600">لا توجد أصناف مطابقة للتصفية الحالية</p>
+            <button onclick="resetMenuFilters()" class="mt-2 text-xs font-bold text-[#0066FF] underline">إعادة ضبط الفلاتر</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const inCartQty = state.cart
+          .filter(c => c.itemId === item.id)
+          .reduce((sum, c) => sum + c.qty, 0);
+        const fallbackImg = `https://placehold.co/120x120/F1F5F9/0B132B?text=${encodeURIComponent(item.emoji)}`;
+        const visualBox = item.image
+          ? `<img src="${item.image}" alt="${item.name}" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-16 h-16 rounded-2xl object-cover shrink-0 border border-slate-100 shadow-2xs" />`
+          : `<div class="w-16 h-16 rounded-2xl ${item.bg} flex items-center justify-center text-3xl shrink-0 border border-slate-100">${item.emoji}</div>`;
+
+        return `
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-2xs hover:border-blue-200 transition">
+            <!-- صورة الصنف على اليمين كما في التصميم المرجعي -->
+            ${visualBox}
+
+            <!-- تفاصيل الصنف -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold text-slate-400">${item.category}</span>
+                ${inCartQty > 0 ? `<span class="text-[10px] font-extrabold bg-blue-50 text-[#0066FF] px-1.5 py-0.2 rounded-md">في الطلب: ${inCartQty}</span>` : ''}
+              </div>
+              <h3 class="text-sm font-extrabold text-[#0B132B] truncate">${item.name}</h3>
+              <p class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">${item.desc}</p>
+              <div class="mt-1.5 flex items-center justify-between">
+                <span class="text-sm font-black text-[#0B132B]">${item.price} <span class="text-[11px] font-bold text-slate-500">ج.م</span></span>
+                <!-- زر الإضافة الأزرق الدائري + المطابق للصورة المرفقة -->
+                <button onclick="addToCart(${item.id})" aria-label="إضافة ${item.name}"
+                  class="w-7 h-7 rounded-full bg-[#0066FF] hover:bg-[#0052CC] text-white flex items-center justify-center shadow-xs transition active:scale-90">
+                  <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function resetMenuFilters() {
+      state.selectedCategory = 'الكل';
+      state.priceCeiling = null;
+      document.getElementById('menu-search-input').value = '';
+      renderCategoryPills();
+      setPriceCeiling(null);
+    }
+
+    // =========================================================================
+    // إدارة السلة والطلب الجماعي وحساب الإجمالي (Cart & Group Order Logic)
+    // =========================================================================
+    function calculateCartTotal() {
+      return state.cart.reduce((sum, entry) => {
+        const dish = menuItems.find(m => m.id === entry.itemId);
+        if (!dish || !dish.active) return sum;
+        return sum + (Number(dish.price) || 0) * (Number(entry.qty) || 1);
+      }, 0);
+    }
+
+    function addToCart(itemId) {
+      const dish = menuItems.find(m => m.id === itemId && m.active);
+      if (!dish) return;
+      dish.views = (dish.views || 0) + 1;
+
+      const defaultAssignee = state.tableMembers[0] || 'مشترك';
+      const existing = state.cart.find(c => c.itemId === itemId && c.assignedTo === defaultAssignee);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({ itemId, qty: 1, assignedTo: defaultAssignee });
+      }
+
+      updateFloatingCartBar();
+      if (state.customerTab === 'menu') renderCustomerMenu();
+      if (state.customerTab === 'home') renderHomeFeatured();
+      if (state.customerTab === 'orders') renderOrdersTab();
+      showToast(`تمت إضافة "${dish.name}" إلى طلب الطاولة`, 'success');
+    }
+
+    function updateCartQty(idx, delta) {
+      const entry = state.cart[idx];
+      if (!entry) return;
+      entry.qty += delta;
+      if (entry.qty <= 0) {
+        state.cart.splice(idx, 1);
+      }
+      updateFloatingCartBar();
+      renderOrdersTab();
+      renderCustomerMenu();
+    }
+
+    function updateCartAssignee(idx, assignee) {
+      const entry = state.cart[idx];
+      if (!entry) return;
+      entry.assignedTo = assignee;
+      renderSplitBreakdown();
+    }
+
+    function clearCart() {
+      state.cart = [];
+      updateFloatingCartBar();
+      renderOrdersTab();
+      renderCustomerMenu();
+      showToast('تم إفراغ سلة طلب الطاولة', 'info');
+    }
+
+    function addTableMember() {
+      const input = document.getElementById('new-member-input');
+      if (!input) return;
+      const name = input.value.trim();
+      if (!name) {
+        showToast('يرجى إدخال اسم الشخص على الطاولة', 'info');
+        return;
+      }
+      if (state.tableMembers.includes(name)) {
+        showToast('هذا الاسم مضاف بالفعل على الطاولة', 'info');
+        return;
+      }
+      state.tableMembers.push(name);
+      input.value = '';
+      renderOrdersTab();
+      showToast(`تمت إضافة "${name}" إلى أفراد الطاولة`, 'success');
+    }
+
+    function removeTableMember(name) {
+      if (state.tableMembers.length <= 1) return;
+      state.tableMembers = state.tableMembers.filter(m => m !== name);
+      state.cart.forEach(c => {
+        if (c.assignedTo === name) c.assignedTo = 'مشترك';
+      });
+      renderOrdersTab();
+    }
+
+    function setSplitMode(mode) {
+      state.splitMode = mode;
+      const eqBtn = document.getElementById('split-mode-equal');
+      const itemBtn = document.getElementById('split-mode-itemized');
+      if (eqBtn && itemBtn) {
+        if (mode === 'equal') {
+          eqBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold theme-bg text-white transition';
+          itemBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 transition';
+        } else {
+          itemBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold theme-bg text-white transition';
+          eqBtn.className = 'py-2 px-2.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 transition';
+        }
+      }
+      renderSplitBreakdown();
+    }
+
+    function updateFloatingCartBar() {
+      const totalQty = state.cart.reduce((s, c) => s + (Number(c.qty) || 1), 0);
+      const totalAmt = calculateCartTotal();
+      const bar = document.getElementById('floating-cart-bar');
+      const countEl = document.getElementById('floating-cart-count');
+      const totalEl = document.getElementById('floating-cart-total');
+      const dotEl = document.getElementById('nav-cart-dot');
+
+      if (dotEl) {
+        dotEl.classList.toggle('hidden', totalQty === 0);
+      }
+      if (bar && countEl && totalEl) {
+        if (totalQty > 0 && state.customerTab === 'menu') {
+          countEl.textContent = totalQty;
+          totalEl.textContent = `${totalAmt} ج.م`;
+          bar.classList.remove('hidden');
+        } else {
+          bar.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderHomeFeatured() {
+      const container = document.getElementById('featured-items-list');
+      const topItems = menuItems.filter(i => i.active).slice(0, 3);
+      container.innerHTML = topItems.map(item => {
+        const fallbackImg = `https://placehold.co/96x96/F1F5F9/0B132B?text=${encodeURIComponent(item.emoji)}`;
+        const thumb = item.image
+          ? `<img src="${item.image}" alt="${item.name}" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200/70" />`
+          : `<div class="w-11 h-11 rounded-xl ${item.bg} flex items-center justify-center text-2xl shrink-0">${item.emoji}</div>`;
+        return `
+        <div class="bg-[#F7F8FA] border border-slate-200/80 rounded-2xl p-2.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${thumb}
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-[#0B132B] truncate">${item.name}</div>
+              <div class="text-xs font-black text-[#0066FF]">${item.price} ج.م</div>
+            </div>
+          </div>
+          <button onclick="addToCart(${item.id})"
+            class="w-7 h-7 rounded-full bg-[#0066FF] text-white flex items-center justify-center shrink-0 active:scale-90">
+            <i class="fa-solid fa-plus text-xs"></i>
+          </button>
+        </div>
+      `;
+      }).join('');
+    }
+    function renderStaffAttendance() {
+      const summaryEl = document.getElementById('staff-attendance-summary');
+      const listEl = document.getElementById('staff-attendance-list');
+      if (!listEl) return;
+
+      const presentCount = state.staffAttendance.filter(s => s.status === 'حاضر').length;
+      const absentCount = state.staffAttendance.length - presentCount;
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">حاضر: ${presentCount}</span>
+          <span class="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-full">غائب: ${absentCount}</span>
+        `;
+      }
+
+      if (state.staffAttendance.length === 0) {
+        listEl.innerHTML = `<p class="col-span-2 text-xs text-slate-400 text-center py-4">لا يوجد موظفون مسجلون في الوردية حالياً</p>`;
+        return;
+      }
+
+      listEl.innerHTML = state.staffAttendance.map(member => {
+        const isPresent = member.status === 'حاضر';
+        return `
+          <div class="p-3 rounded-xl border ${isPresent ? 'bg-emerald-50/40 border-emerald-200/80' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black text-[#0B132B] truncate">${member.name}</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                  isPresent ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                }">${member.status}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${member.role} • دخول: <span class="font-bold text-slate-700">${member.checkIn}</span></div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="toggleStaffAttendance(${member.id})"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
+                  isPresent
+                    ? 'bg-white text-slate-700 border border-slate-200 hover:border-rose-300 hover:text-rose-600'
+                    : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                }">
+                ${isPresent ? 'تسجيل غياب' : 'تسجيل حضور'}
+              </button>
+              <button onclick="deleteStaffMember(${member.id})" title="حذف من الكشف"
+                class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 flex items-center justify-center text-xs transition">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addStaffMember() {
+      const nameEl = document.getElementById('new-staff-name');
+      const roleEl = document.getElementById('new-staff-role');
+      const name = (nameEl ? nameEl.value : '').trim();
+      const role = roleEl ? roleEl.value : 'ويتر / خدمة طاولات';
+
+      if (!name) {
+        showToast('يرجى إدخال اسم الموظف أولاً', 'info');
+        return;
+      }
+
+      const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      state.staffAttendance.unshift({
+        id: Date.now(),
+        name,
+        role,
+        status: 'حاضر',
+        checkIn: nowTime
+      });
+
+      if (nameEl) nameEl.value = '';
+      renderStaffAttendance();
+      showToast(`تم تسجيل حضور "${name}" بنجاح`, 'success');
+    }
+
+    function toggleStaffAttendance(id) {
+      const member = state.staffAttendance.find(m => m.id === id);
+      if (!member) return;
+      if (member.status === 'حاضر') {
+        member.status = 'غائب';
+      } else {
+        member.status = 'حاضر';
+        if (!member.checkIn || member.checkIn === '—') {
+          member.checkIn = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        }
+      }
+      renderStaffAttendance();
+      showToast(`تم تحديث حالة حضور "${member.name}" إلى (${member.status})`, 'info');
+    }
+
+    function deleteStaffMember(id) {
+      const member = state.staffAttendance.find(m => m.id === id);
+      if (!member) return;
+      state.staffAttendance = state.staffAttendance.filter(m => m.id !== id);
+      renderStaffAttendance();
+      showToast(`تمت إزالة "${member.name}" من كشف الحضور`, 'info');
+    }
+
+    function renderAdminAnalytics() {
+      const totalViews = menuItems.reduce((sum, item) => sum + (item.views || 0), 0);
+      const totalOrders = state.submittedOrders.reduce((sum, o) => {
+        const itemsQty = Array.isArray(o.items) ? o.items.reduce((s, i) => s + (Number(i.qty) || 1), 0) : 1;
+        return sum + itemsQty;
+      }, 0);
+      const sortedByOrders = [...menuItems].sort((a, b) => (b.ordersCount || 0) - (a.ordersCount || 0));
+      const topDish = sortedByOrders[0];
+
+      const avgRating = state.ratings.length > 0
+        ? (state.ratings.reduce((s, r) => s + (Number(r.stars) || 5), 0) / state.ratings.length).toFixed(1)
+        : '5.0';
+
+      const viewsEl = document.getElementById('kpi-total-views');
+      const ordersEl = document.getElementById('kpi-total-orders');
+      const topDishEl = document.getElementById('kpi-top-dish');
+      const avgRatingEl = document.getElementById('kpi-avg-rating');
+      const ratingCountEl = document.getElementById('kpi-rating-count');
+
+      if (viewsEl) viewsEl.textContent = totalViews;
+      if (ordersEl) ordersEl.textContent = totalOrders;
+      if (topDishEl) topDishEl.textContent = topDish ? `الأكثر طلباً: ${topDish.name}` : 'لا توجد طلبات بعد';
+      if (avgRatingEl) avgRatingEl.textContent = `${avgRating} ★`;
+      if (ratingCountEl) ratingCountEl.textContent = `بناءً على ${state.ratings.length} تقييمات`;
+
+      const barsContainer = document.getElementById('category-analytics-bars');
+      if (barsContainer) {
+        const cats = categories.filter(c => c !== 'الكل');
+        const catStats = cats.map(cat => ({
+          cat,
+          views: menuItems.filter(i => i.category === cat).reduce((s, i) => s + (i.views || 0), 0),
+          orders: menuItems.filter(i => i.category === cat).reduce((s, i) => s + (i.ordersCount || 0), 0)
+        }));
+        const maxViews = Math.max(1, ...catStats.map(x => x.views));
+
+        barsContainer.innerHTML = catStats.map(st => {
+          const pct = Math.min(100, Math.round((st.views / maxViews) * 100));
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between font-bold text-[#0B132B]">
+                <span>${st.cat} <span class="text-[11px] text-slate-400 font-semibold">(${st.orders} طلب)</span></span>
+                <span class="theme-text">${st.views} مشاهدة</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full theme-bg rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const ratingsContainer = document.getElementById('admin-ratings-list');
+      if (ratingsContainer) {
+        if (state.ratings.length === 0) {
+          ratingsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">لا توجد تقييمات مسجلة حتى الآن</p>`;
+        } else {
+          ratingsContainer.innerHTML = state.ratings.map(r => {
+            const safeStars = Math.max(1, Math.min(5, Number(r.stars) || 5));
+            return `
+              <div class="p-3 rounded-xl bg-[#F7F8FA] border border-slate-200 space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-black text-[#0B132B]">طاولة ${r.table} <span class="text-[10px] text-slate-400 font-semibold">• ${r.time}</span></span>
+                  <span class="text-amber-500 font-extrabold">${'★'.repeat(safeStars)}${'☆'.repeat(5 - safeStars)}</span>
+                </div>
+                <p class="text-xs text-slate-600">${r.comment}</p>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    function renderOrdersTab() {
+      // عرض أفراد الطاولة
+      document.getElementById('guest-count-pill').textContent = `${state.tableMembers.length} أفراد`;
+      document.getElementById('table-members-list').innerHTML = state.tableMembers.map(m => `
+        <span class="inline-flex items-center gap-1 bg-white border border-slate-200 px-2.5 py-1 rounded-full text-xs font-bold text-[#0B132B]">
+          <span>${m}</span>
+          ${state.tableMembers.length > 1 ? `<button onclick="removeTableMember('${m}')" class="text-slate-400 hover:text-red-500 text-[10px] mr-0.5"><i class="fa-solid fa-xmark"></i></button>` : ''}
+        </span>
+      `).join('');
+
+      const cartContainer = document.getElementById('cart-items-list');
+      const splitSection = document.getElementById('bill-split-section');
+      const clearBtn = document.getElementById('btn-clear-cart');
+
+      if (state.cart.length === 0) {
+        splitSection.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        cartContainer.innerHTML = `
+          <div class="text-center py-8 px-4 bg-[#F7F8FA] rounded-2xl border border-dashed border-slate-300">
+            <i class="fa-solid fa-bag-shopping text-slate-300 text-3xl mb-2"></i>
+            <p class="text-xs font-extrabold text-slate-600">سلة طلب الطاولة فارغة حالياً</p>
+            <button onclick="setCustomerTab('menu')" class="mt-2.5 bg-[#0066FF] text-white text-xs font-extrabold px-4 py-2 rounded-xl">
+              تصفح القائمة وإضافة أصناف
+            </button>
+          </div>
+        `;
+      } else {
+        splitSection.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+
+        cartContainer.innerHTML = state.cart.map((entry, idx) => {
+          const item = menuItems.find(m => m.id === entry.itemId);
+          if (!item) return '';
+          const assigneeOptions = ['مشترك', ...state.tableMembers].map(opt =>
+            `<option value="${opt}" ${entry.assignedTo === opt ? 'selected' : ''}>${opt === 'مشترك' ? 'مشترك للجميع' : opt}</option>`
+          ).join('');
+
+          return `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-xl">${item.emoji}</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-[#0B132B] truncate">${item.name}</div>
+                    <div class="text-[11px] font-bold text-[#0066FF]">${item.price * entry.qty} ج.م <span class="text-slate-400">(${item.price} × ${entry.qty})</span></div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 bg-[#F7F8FA] px-2 py-1 rounded-xl border border-slate-200">
+                  <button onclick="updateCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-[#0066FF] text-white text-xs font-bold flex items-center justify-center">+</button>
+                  <span class="text-xs font-black w-5 text-center">${entry.qty}</span>
+                  <button onclick="updateCartQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white text-slate-700 border border-slate-200 text-xs font-bold flex items-center justify-center">-</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px]">
+                <span class="text-slate-500 font-semibold">تخصيص الصنف لـ:</span>
+                <select onchange="updateCartAssignee(${idx}, this.value)"
+                  class="bg-[#EBF3FF] text-[#0066FF] font-extrabold rounded-lg px-2 py-0.5 focus:outline-none">
+                  ${assigneeOptions}
+                </select>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('cart-total-amount').textContent = `${calculateCartTotal()} ج.م`;
+        renderSplitBreakdown();
+      }
+
+      // عرض الطلبات المرسلة لهذه الطاولة
+      const paddedTable = state.tableNumber.padStart(2, '0');
+      const myOrders = state.submittedOrders.filter(o => o.table === paddedTable || o.table === state.tableNumber);
+      const subBox = document.getElementById('submitted-table-orders-box');
+      const subList = document.getElementById('submitted-table-orders-list');
+      if (myOrders.length > 0) {
+        subBox.classList.remove('hidden');
+        subList.innerHTML = myOrders.map(o => `
+          <div class="bg-[#F7F8FA] border border-slate-200 rounded-xl p-3 space-y-1 text-xs">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-[#0B132B]">طلب #${o.id} • ${o.total} ج.م</div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${
+                o.status === 'تم التقديم' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 theme-text'
+              }">${o.status}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">${o.items.map(i => `${i.name} (${i.qty})`).join('، ')}</div>
+            ${o.note ? `<div class="text-[10px] text-amber-700 font-bold">ملاحظة المطبخ: ${o.note}</div>` : ''}
+          </div>
+        `).join('');
+      } else {
+        subBox.classList.add('hidden');
+      }
+    }
+
+    function renderSplitBreakdown() {
+      const box = document.getElementById('split-breakdown-box');
+      const total = calculateCartTotal();
+      const count = state.tableMembers.length;
+
+      if (state.splitMode === 'equal') {
+        const perPerson = (total / count).toFixed(1);
+        box.innerHTML = `
+          <div class="flex items-center justify-between font-bold text-slate-600">
+            <span>عدد الأفراد على الطاولة:</span>
+            <span>${count} أفراد</span>
+          </div>
+          <div class="flex items-center justify-between font-black text-sm text-[#0066FF] pt-1 border-t border-slate-200">
+            <span>نصيب الفرد الواحد (بالتساوي):</span>
+            <span>${perPerson} ج.م</span>
+          </div>
+        `;
+      } else {
+        // حساب طلب كل فرد + تقسيم الأصناف المشتركة بالتساوي
+        let sharedTotal = 0;
+        const personalTotals = {};
+        state.tableMembers.forEach(m => personalTotals[m] = 0);
+
+        state.cart.forEach(entry => {
+          const item = menuItems.find(m => m.id === entry.itemId);
+          if (!item) return;
+          const lineTotal = item.price * entry.qty;
+          if (entry.assignedTo === 'مشترك' || personalTotals[entry.assignedTo] === undefined) {
+            sharedTotal += lineTotal;
+          } else {
+            personalTotals[entry.assignedTo] += lineTotal;
+          }
+        });
+
+        const sharedPerPerson = sharedTotal / count;
+        box.innerHTML = state.tableMembers.map(member => {
+          const finalShare = (personalTotals[member] + sharedPerPerson).toFixed(1);
+          return `
+            <div class="flex items-center justify-between py-0.5">
+              <span class="font-bold text-[#0B132B]">${member} <span class="text-[10px] text-slate-400">(خاص ${personalTotals[member]} + مشترك ${sharedPerPerson.toFixed(1)})</span></span>
+              <span class="font-black text-[#0066FF]">${finalShare} ج.م</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function submitTableOrder() {
+      if (state.cart.length === 0) return;
+      const total = calculateCartTotal();
+      const noteInput = document.getElementById('order-kitchen-note');
+      const note = noteInput ? noteInput.value.trim() : '';
+      const itemsSnapshot = state.cart.map(entry => {
+        const dish = menuItems.find(m => m.id === entry.itemId);
+        if (dish) dish.ordersCount += entry.qty;
+        return {
+          name: dish ? dish.name : 'صنف',
+          qty: entry.qty,
+          price: dish ? dish.price : 0,
+          assignedTo: entry.assignedTo
+        };
+      });
+
+      const orderId = 'ORD-' + Math.floor(205 + Math.random() * 790);
+      state.submittedOrders.unshift({
+        id: orderId,
+        table: state.tableNumber.padStart(2, '0'),
+        time: 'الآن',
+        status: 'تم الإرسال',
+        total,
+        note,
+        items: itemsSnapshot
+      });
+
+      state.cart = [];
+      if (noteInput) noteInput.value = '';
+      updateAdminBadge();
+      updateFloatingCartBar();
+      renderOrdersTab();
+      showToast(`تم إرسال الطلب #${orderId} لطاقم مطعم لقمة وهناء بنجاح!`, 'success');
+    }
+
+    // =========================================================================
+    // استدعاء الخدمة والتقييم الفوري (One-Tap Service Call & Rating)
+    // =========================================================================
+    function openServiceModal() {
+      document.getElementById('modal-table-num').textContent = state.tableNumber.padStart(2, '0');
+      document.getElementById('service-modal').classList.remove('hidden');
+    }
+
+    function closeServiceModal() {
+      document.getElementById('service-modal').classList.add('hidden');
+    }
+
+    function sendServiceCall(serviceType) {
+      const paddedTable = state.tableNumber.padStart(2, '0');
+      state.serviceCalls.unshift({
+        id: Date.now(),
+        table: paddedTable,
+        type: serviceType,
+        time: 'الآن (منذ ثوانٍ)',
+        resolved: false
+      });
+      updateAdminBadge();
+      showToast(`تم إرسال "${serviceType}" لطاولة ${paddedTable} — سيصلك الطاقم فوراً`, 'success');
+      if (state.mode === 'admin') renderAdminOperations();
+    }
+
+    function setRatingStars(stars) {
+      state.selectedStars = stars;
+      document.querySelectorAll('.star-btn').forEach(btn => {
+        const s = Number(btn.getAttribute('data-star'));
+        btn.className = s <= stars
+          ? 'star-btn text-2xl text-amber-400 transition hover:scale-110'
+          : 'star-btn text-2xl text-slate-300 transition hover:scale-110';
+      });
+    }
+
+    function submitInstantRating() {
+      const comment = document.getElementById('rating-comment-input').value.trim() || 'تقييم سريع بدون تعليق إضافي';
+      state.ratings.unshift({
+        id: Date.now(),
+        table: state.tableNumber.padStart(2, '0'),
+        stars: state.selectedStars,
+        comment,
+        time: 'الآن'
+      });
+      document.getElementById('rating-comment-input').value = '';
+      showToast('شكراً لتقييمك! تم إرسال ملاحظتك لإدارة مطعم لقمة وهناء', 'success');
+      if (state.mode === 'admin') renderAdminAnalytics();
+    }
+
+    // =========================================================================
+    // لوحة إدارة المطعم وطاقم الخدمة (Admin & Staff Console Logic)
+    // =========================================================================
+    function updateAdminBadge() {
+      const unresolvedCalls = state.serviceCalls.filter(c => !c.resolved).length;
+      const newOrders = state.submittedOrders.filter(o => o.status === 'تم الإرسال' || o.status === 'جديد').length;
+      const total = unresolvedCalls + newOrders;
+      const badge = document.getElementById('admin-alert-badge');
+      if (total > 0) {
+        badge.textContent = total;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderAdminOperations() {
+      const activeCalls = state.serviceCalls.filter(c => !c.resolved);
+      document.getElementById('active-calls-count').textContent = `${activeCalls.length} نشط`;
+
+      const callsContainer = document.getElementById('admin-service-calls-list');
+      if (state.serviceCalls.length === 0) {
+        callsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">لا توجد استدعاءات خدمة حالياً</p>`;
+      } else {
+        callsContainer.innerHTML = state.serviceCalls.map(call => `
+          <div class="p-3 rounded-xl border ${call.resolved ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-amber-50/70 border-amber-300'} flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="bg-[#0B132B] text-white text-[11px] font-black px-2 py-0.5 rounded-md">طاولة ${call.table}</span>
+                <span class="text-xs font-extrabold text-[#0B132B]">${call.type}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">${call.time}</div>
+            </div>
+            ${
+              call.resolved
+                ? `<span class="text-[11px] font-bold text-emerald-600"><i class="fa-solid fa-check"></i> تمت التلبية</span>`
+                : `<button onclick="resolveServiceCall(${call.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">تمت الاستجابة</button>`
+            }
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('active-orders-count').textContent = `${state.submittedOrders.length} طلب`;
+      const ordersContainer = document.getElementById('admin-orders-list');
+      ordersContainer.innerHTML = state.submittedOrders.map(order => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-[#F7F8FA] space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="bg-[#0066FF] text-white text-xs font-black px-2.5 py-0.5 rounded-lg">طاولة ${order.table}</span>
+              <span class="text-xs font-extrabold text-[#0B132B]">#${order.id}</span>
+              <span class="text-[11px] text-slate-400">• ${order.time}</span>
+            </div>
+            <span class="text-sm font-black text-[#0B132B]">${order.total} ج.م</span>
+          </div>
+          <div class="text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-100 space-y-1">
+            ${order.items.map(i => `
+              <div class="flex justify-between">
+                <span><strong>${i.qty}×</strong> ${i.name} <span class="text-[10px] theme-text">(${i.assignedTo})</span></span>
+                <span class="font-bold">${i.price * i.qty} ج.م</span>
+              </div>
+            `).join('')}
+            ${order.note ? `<div class="pt-1 mt-1 border-t border-slate-100 text-[11px] text-amber-700 font-bold">ملاحظة المطبخ: ${order.note}</div>` : ''}
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[11px] font-bold text-slate-500">حالة التنفيذ:</span>
+            <div class="flex items-center gap-1.5">
+              ${['تم الإرسال', 'قيد التحضير', 'تم التقديم'].map(st => `
+                <button onclick="updateOrderStatus('${order.id}', '${st}')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
+                    order.status === st
+                      ? 'theme-bg text-white'
+                      : 'bg-white text-slate-600 border border-slate-200 hover:border-[#0066FF]'
+                  }">
+                  ${st}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function resolveServiceCall(id) {
+      const call = state.serviceCalls.find(c => c.id === id);
+      if (call) call.resolved = true;
+      updateAdminBadge();
+      renderAdminOperations();
+      showToast('تم إغلاق تنبيه خدمة الطاولة', 'success');
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+      const order = state.submittedOrders.find(o => o.id === orderId);
+      if (order) order.status = newStatus;
+      updateAdminBadge();
+      renderAdminOperations();
+      showToast(`تم تحديث حالة الطلب #${orderId} إلى "${newStatus}"`, 'info');
+    }
+
+    function renderAdminMenuTable() {
+      const container = document.getElementById('admin-menu-table');
+      container.innerHTML = menuItems.map(item => `
+        <div class="p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-[#F7F8FA]">
+          <div class="flex items-center gap-2.5 min-w-[180px]">
+            <span class="text-2xl">${item.emoji}</span>
+            <div>
+              <div class="text-xs font-extrabold text-[#0B132B]">${item.name}</div>
+              <div class="text-[11px] text-slate-500">${item.category}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1">
+              <input type="number" value="${item.price}" min="1"
+                onchange="adminUpdatePrice(${item.id}, this.value)"
+                class="w-14 text-xs font-black text-[#0066FF] text-center focus:outline-none" />
+              <span class="text-[11px] font-bold text-slate-500">ج.م</span>
+            </div>
+            <button onclick="adminToggleDish(${item.id})"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition ${
+                item.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
+              }">
+              ${item.active ? 'متاح بالقائمة' : 'مخفي مؤقتاً'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function adminUpdatePrice(id, newPrice) {
+      const dish = menuItems.find(m => m.id === id);
+      const parsed = Number(newPrice);
+      if (dish && parsed > 0) {
+        dish.price = parsed;
+        showToast(`تم تحديث سعر "${dish.name}" إلى ${parsed} ج.م`, 'success');
+      }
+    }
+
+    function adminToggleDish(id) {
+      const dish = menuItems.find(m => m.id === id);
+      if (dish) {
+        dish.active = !dish.active;
+        renderAdminMenuTable();
+        renderCustomerAll();
+        showToast(dish.active ? `تم إظهار "${dish.name}" في القائمة` : `تم إخفاء "${dish.name}" مؤقتاً`, 'info');
+      }
+    }
+
+    function adminDeleteDish(id) {
+      const dish = menuItems.find(m => m.id === id);
+      if (!dish) return;
+      menuItems = menuItems.filter(m => m.id !== id);
+      state.cart = state.cart.filter(c => c.itemId !== id);
+      renderAdminMenuTable();
+      renderCustomerAll();
+      showToast(`تم حذف الصنف "${dish.name}" من القائمة`, 'info');
+    }
+
+    function adminAddDish() {
+      const nameEl = document.getElementById('new-dish-name');
+      const catEl = document.getElementById('new-dish-category');
+      const priceEl = document.getElementById('new-dish-price');
+      const descEl = document.getElementById('new-dish-desc');
+
+      const name = (nameEl ? nameEl.value : '').trim();
+      const category = catEl ? catEl.value : 'الأطباق الرئيسية';
+      const price = Number(priceEl ? priceEl.value : 0);
+      const desc = ((descEl ? descEl.value : '') || '').trim() || 'طبق محضر طازجاً في مطعم لقمة وهناء';
+
+      if (!name || !price || price <= 0) {
+        showToast('يرجى إدخال اسم الصنف وسعر صحيح', 'info');
+        return;
+      }
+
+      const emojiMap = {
+        'المقبلات': '🥗',
+        'الأطباق الرئيسية': '🍽️',
+        'المشروبات': '🥤',
+        'الحلويات': '🍰'
+      };
+
+      menuItems.unshift({
+        id: Date.now(),
+        name,
+        category,
+        price,
+        desc,
+        emoji: emojiMap[category] || '🍽️',
+        bg: 'bg-blue-50',
+        active: true,
+        views: 1,
+        ordersCount: 0
+      });
+
+      if (nameEl) nameEl.value = '';
+      if (priceEl) priceEl.value = '';
+      if (descEl) descEl.value = '';
+      renderAdminMenuTable();
+      renderCustomerAll();
+      showToast(`تمت إضافة "${name}" إلى قائمة الطعام بنجاح!`, 'success');
+    }
+
+    function renderAdminAnalytics() {
+      const totalViews = menuItems.reduce((sum, item) => sum + (item.views || 0), 0);
+      const totalOrders = state.submittedOrders.reduce((sum, o) => sum + (o.items ? o.items.reduce((s, i) => s + i.qty, 0) : 1), 0);
+      const topDish = [...menuItems].sort((a, b) => (b.ordersCount || 0) - (a.ordersCount || 0))[0];
+
+      const avgRating = state.ratings.length > 0
+        ? (state.ratings.reduce((s, r) => s + r.stars, 0) / state.ratings.length).toFixed(1)
+        : '5.0';
+
+      const viewsEl = document.getElementById('kpi-total-views');
+      const ordersEl = document.getElementById('kpi-total-orders');
+      const topDishEl = document.getElementById('kpi-top-dish');
+      const avgRatingEl = document.getElementById('kpi-avg-rating');
+      const ratingCountEl = document.getElementById('kpi-rating-count');
+
+      if (viewsEl) viewsEl.textContent = totalViews;
+      if (ordersEl) ordersEl.textContent = totalOrders;
+      if (topDishEl && topDish) topDishEl.textContent = `الأكثر طلباً: ${topDish.name}`;
+      if (avgRatingEl) avgRatingEl.textContent = `${avgRating} ★`;
+      if (ratingCountEl) ratingCountEl.textContent = `بناءً على ${state.ratings.length} تقييمات`;
+
+      const barsContainer = document.getElementById('category-analytics-bars');
+      if (barsContainer) {
+        const cats = categories.filter(c => c !== 'الكل');
+        const maxViews = Math.max(1, ...cats.map(c => menuItems.filter(i => i.category === c).reduce((s, i) => s + (i.views || 0), 0)));
+        barsContainer.innerHTML = cats.map(cat => {
+          const catViews = menuItems.filter(i => i.category === cat).reduce((s, i) => s + (i.views || 0), 0);
+          const pct = Math.min(100, Math.round((catViews / maxViews) * 100));
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between font-bold text-[#0B132B]">
+                <span>${cat}</span>
+                <span class="theme-text">${catViews} مشاهدة</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full theme-bg rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const ratingsContainer = document.getElementById('admin-ratings-list');
+      if (ratingsContainer) {
+        ratingsContainer.innerHTML = state.ratings.map(r => `
+          <div class="p-3 rounded-xl bg-[#F7F8FA] border border-slate-200 space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-black text-[#0B132B]">طاولة ${r.table} <span class="text-[10px] text-slate-400 font-semibold">• ${r.time}</span></span>
+              <span class="text-amber-500 font-extrabold">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</span>
+            </div>
+            <p class="text-xs text-slate-600">${r.comment}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderAdminAll() {
+      renderAdminOperations();
+      renderAdminMenuTable();
+      renderStaffAttendance();
+      renderAdminAnalytics();
+      updateAdminBadge();
+    }
+
+    function renderCustomerAll() {
+      renderCategoryPills();
+      renderCustomerMenu();
+      renderHomeFeatured();
+      renderOrdersTab();
+      updateFloatingCartBar();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        info: 'bg-[#0B132B] text-white',
+        warn: 'bg-amber-600 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `${styles[type] || styles.info} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-extrabold flex items-center gap-2 transition-all`;
+      toast.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 2800);
+    }
+
+    // التهيئة الأولية عند تحميل الصفحة
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        renderCustomerAll();
+        updateAdminBadge();
+      } catch (err) {
+        console.error('Initialization error in ordaQ MVP:', err);
+      }
+    });
+  </script>
+</body>
+</html>
