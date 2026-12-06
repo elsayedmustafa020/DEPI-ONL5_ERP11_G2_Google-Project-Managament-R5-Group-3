@@ -1,8 +1,8 @@
 # OrdaQ — Smart Interactive QR-Code Menu & Table Management System
 
-**DEPI · Round 5 · Track: Google Project Management · Group Code ONL5_ERP11_G2**
+**DEPI — Digital Egypt Pioneers Initiative · Round 5 · Track: Google Project Management · Group Code ONL5_ERP11_G2**
 
-**Group 3** — Mostafa Sayed, Helana Fathy, Mohannad Shalaby, Enas Salah, Basant El-Kassan, Amira Mohamed
+**Group 3** — Mostafa Sayed (Team Leader), Helana Fathy, Mohannad Shalaby, Enas Salah, Basant El-Kassan, Amira Mohamed
 
 ---
 
@@ -13,8 +13,7 @@ Project for DEPI: End-to-End Project Management Documentation & System Playbook 
 ![Budget](https://img.shields.io/badge/budget-200%2C000%20EGP-orange)
 ![Duration](https://img.shields.io/badge/duration-8%20weeks-informational)
 
-**DEPI — Digital Egypt Pioneers Initiative · Round 5 · Track: Google Project Management**
-**Group Code:** `ONL5_ERP11_G2` · **Team No.** 3 · **Client:** Loqma & Hanaa Restaurant · **Duration:** 1 Nov – 27 Dec 2026
+**Client:** Loqma & Hanaa Restaurant · **Duration:** 1 Nov – 27 Dec 2026
 
 ---
 
