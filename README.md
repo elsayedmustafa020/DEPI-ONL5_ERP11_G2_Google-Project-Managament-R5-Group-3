@@ -6,7 +6,7 @@ Project for DEPI (Group 3): End-to-End Project Management Documentation & System
 
 ![Status](https://img.shields.io/badge/status-delivered-brightgreen)
 ![Methodology](https://img.shields.io/badge/methodology-Waterfall%20%2B%20Scrum-blue)
-![Budget](https://img.shields.io/badge/budget-210%2C000%20EGP-orange)
+![Budget](https://img.shields.io/badge/budget-200%2C000%20EGP-orange)
 ![Duration](https://img.shields.io/badge/duration-8%20weeks-informational)
 
 **DEPI — مبادرة رواد مصر الرقمية · Round 5 · Track: Google Project Management**
